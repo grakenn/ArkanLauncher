@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output and packaged applications
+out/
+release/
+dist/
+.vite/
+.electron-vite/
+*.blockmap
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+*.cer
+*.crt
+*.mobileprovision
+electron-builder.env
+
+# Local application data and debugging output
+*.log
+*.log.*
+logs/
+coverage/
+.nyc_output/
+*.tsbuildinfo
+safe-storage-probe/
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*.orig
