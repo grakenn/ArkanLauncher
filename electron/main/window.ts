@@ -1,14 +1,21 @@
-import { BrowserWindow, shell } from 'electron'
+import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'node:path'
 
 export function createMainWindow(): BrowserWindow {
+  const iconBase = app.isPackaged
+    ? join(process.resourcesPath, 'icons')
+    : join(app.getAppPath(), 'assets', 'icons', 'arkan')
+  const icon = join(iconBase, process.platform === 'win32' ? 'arkan64.ico' : 'arkan512.png')
   const window = new BrowserWindow({
     width: 1440,
     height: 900,
-    minWidth: 820,
-    minHeight: 640,
-    backgroundColor: '#0a090f',
+    minWidth: 700,
+    minHeight: 500,
+    backgroundColor: '#09090b',
     title: 'ArkanLauncher',
+    icon,
+    frame: false,
+    autoHideMenuBar: true,
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
@@ -18,6 +25,11 @@ export function createMainWindow(): BrowserWindow {
     },
   })
 
+  const publishMaximizeState = () => {
+    if (!window.isDestroyed()) window.webContents.send('window:maximize-state', window.isMaximized())
+  }
+  window.on('maximize', publishMaximizeState)
+  window.on('unmaximize', publishMaximizeState)
   window.once('ready-to-show', () => window.show())
   window.webContents.session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false))
   window.webContents.on('will-navigate', (event, url) => {

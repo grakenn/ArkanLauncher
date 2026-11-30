@@ -15,6 +15,7 @@ export interface MicrosoftAuthProvider {
   cancelSignIn(): boolean
   acquireAccessToken(accountId: string): Promise<string>
   removeAccount(accountId: string): Promise<void>
+  getClientId?(): string
 }
 
 export class MicrosoftAuthService implements MicrosoftAuthProvider {
@@ -93,6 +94,10 @@ export class MicrosoftAuthService implements MicrosoftAuthProvider {
       const account = await cache.getAccountByHomeId(accountId)
       if (account) await cache.removeAccount(account)
     })
+  }
+
+  getClientId(): string {
+    return this.clientId
   }
 
   private getClient(): PublicClientApplication {

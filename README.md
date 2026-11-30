@@ -21,6 +21,8 @@ O **ArkanLauncher** é um projeto independente que pretende reunir o acesso a co
 
 O launcher está em fase de desenvolvimento. A integração de autenticação Microsoft já foi construída, mas o acesso do aplicativo aos serviços do Minecraft aguarda autorização. **O fluxo completo ainda não foi confirmado com uma conta que possua Minecraft Java.**
 
+O login obrigatório na inicialização está temporariamente desativado: o launcher abre em modo visitante e a conta pode ser conectada pela área **Perfil e conta**. A autenticação Microsoft foi preservada, e iniciar o jogo continua exigindo uma conta Java válida.
+
 ## Estado das funcionalidades
 
 | Área | Situação |
@@ -30,12 +32,26 @@ O launcher está em fase de desenvolvimento. A integração de autenticação Mi
 | Login Microsoft por código de dispositivo no navegador | Integrado; acesso ao Minecraft pendente de autorização |
 | Contas e perfis Java | Estrutura implementada; validação real pendente |
 | Verificação de posse de Minecraft Java | Implementada no fluxo; ainda não validada ao vivo |
-| Instalação, atualização e inicialização do Minecraft | Ainda não disponível |
+| Personalização visual, papel de parede animado e barras ajustáveis | Implementados e salvos localmente |
+| Discord Rich Presence | Integração IPC opcional; requer Application ID e Discord aberto |
+| Manifesto oficial, instalação e verificação de arquivos Java | Implementados; cobertos por testes automatizados |
+| Detecção e download verificado de Java Runtime (Eclipse Temurin) | Implementados; download ocorre se não houver runtime compatível |
+| Inicialização Java, autenticação obrigatória, logs e cancelamento | Integrados; dependem de Client ID autorizado e conta Java válida para teste real |
 | Gerenciamento de mods e modpacks | Ainda não disponível |
 | Login com Minecraft Bedrock | Ainda não disponível |
 | Testes em Windows, Linux e macOS | Ainda não concluídos em todas as plataformas |
 
-> **Importante:** o ArkanLauncher ainda não instala nem inicia o Minecraft. Uma interface pronta ou uma base de autenticação implementada não significa que essas funções estejam disponíveis.
+> **Importante:** o mecanismo Java está implementado, mas o fluxo completo de instalação e jogo ainda não foi validado ao vivo com um Client ID autorizado e uma conta Minecraft Java. Os testes automatizados usam respostas simuladas e não comprovam a autorização Microsoft/Minecraft.
+
+## Minecraft Java Engine 0.3.0
+
+O mecanismo Java consulta o manifesto oficial da Mojang, lista versões Release e Snapshot e instala cliente, bibliotecas e assets nos diretórios locais do jogo. Downloads com checksum disponível são verificados e gravados atomicamente; arquivos válidos são reaproveitados e operações podem ser canceladas pela interface.
+
+Antes de iniciar o jogo, o launcher exige uma sessão autenticada e revalida o perfil e a posse Java. Ele tenta usar o Java configurado, um runtime gerenciado existente ou o Java do sistema. Se não encontrar a versão exata exigida pelos metadados daquela versão do Minecraft, baixa um Eclipse Temurin JRE correspondente da API oficial do Adoptium, valida o SHA-256 e o instala em `runtime` dentro da pasta de jogo. O runtime é obtido pelo próprio usuário durante o uso; o ArkanLauncher não distribui arquivos do jogo.
+
+O lançamento usa os argumentos e regras de plataforma dos metadados oficiais, inicia Java sem shell, impede inicializações duplicadas e encaminha logs com o token de sessão redigido. A instalação e configuração podem ser testadas sem conta real; iniciar uma partida requer aprovação do Client ID e uma conta Java elegível. O runtime baixado é Java JRE e a primeira execução sem um Java compatível exige conexão à internet.
+
+Bibliotecas antigas sem hash ou tamanho oficial não podem ser verificadas com a mesma garantia dos arquivos que fornecem esses metadados; nesses casos, a origem HTTPS continua limitada a hosts oficiais permitidos. Mod loaders ainda não são instalados pelo mecanismo Java.
 
 ## Segurança
 
@@ -114,6 +130,18 @@ Esse fluxo depende de autorização do Client ID e ainda não foi validado ao vi
 
 O login por código de dispositivo não oferece seletor de conta próprio. Para autenticar outra conta, pode ser necessário usar uma janela privada do navegador. O logout do launcher remove a sessão local, mas não encerra a sessão Microsoft do navegador nem revoga tokens na Microsoft.
 
+## Discord Rich Presence
+
+O launcher usa o protocolo oficial [Discord RPC sobre IPC local](https://docs.discord.com/developers/topics/rpc) para atualizar a atividade sem uma biblioteca RPC antiga, token ou conexão de rede própria. O protocolo é opcional; o launcher não inicia nem exige o Discord, e tenta reconectar quando o cliente volta a ficar disponível.
+
+Para configurar:
+
+1. Crie uma aplicação no [Discord Developer Portal](https://discord.com/developers/applications).
+2. Em **General Information**, copie **Application ID**.
+3. No ArkanLauncher, abra **Configurações → Geral → Discord Rich Presence**, informe o ID e ative a opção.
+
+O ID é público; não informe client secret nem token. O padrão é desativado e nenhum ID é embutido no projeto. O Discord pode restringir aplicações não aprovadas aos usuários cadastrados como testadores. A documentação atual recomenda o [Discord Social SDK](https://docs.discord.com/developers/discord-social-sdk/overview) para novos projetos; esta integração usa apenas RPC por IPC, que continua documentado pelo Discord. O status de “jogando Minecraft Java” depende da implementação de lançamento do jogo, ainda pendente; o launcher não anuncia uma partida que não iniciou.
+
 ## Proteção de dados e limitações
 
 - A autenticação ocorre no processo principal; a interface recebe apenas informações sanitizadas do perfil.
@@ -126,12 +154,13 @@ O login por código de dispositivo não oferece seletor de conta próprio. Para 
 
 ## Testes e o que falta
 
-Os testes automatizados usam respostas simuladas para verificar regras internas, como gerenciamento de contas, cancelamento e expiração, armazenamento, IPC, parsing de perfil e tratamento de erros. **Testes simulados não comprovam que o login Microsoft ou o acesso ao Minecraft funcionam em produção.**
+Os testes automatizados usam respostas simuladas para verificar autenticação, manifesto, instalação, integridade e cancelamento de downloads, detecção e instalação do Java, argumentos de lançamento, processo e tratamento de erros. **Testes simulados não comprovam que o login Microsoft, os downloads oficiais ou o acesso ao Minecraft funcionam em produção.**
 
 Ainda faltam:
 
 - Aprovação do Client ID e teste real com uma conta Microsoft que possua Minecraft Java.
-- Download, instalação e inicialização do jogo.
+- Validação manual, em cada sistema operacional suportado, do download do jogo e do runtime Adoptium e da abertura de uma partida.
+- Testes práticos de Java em ARM64 e dos formatos/versões antigos do manifesto.
 - Gerenciamento funcional de mods e modpacks.
 - Login e integração de Minecraft Bedrock.
 - Validação efetiva do aplicativo nas plataformas de distribuição.
@@ -153,6 +182,7 @@ Ter um alvo de build não significa que a plataforma foi testada. A distribuiç�
 ## Estrutura principal
 
 - `electron/main/services/auth/`: autenticação Microsoft, Xbox/XSTS, perfil e entitlement Minecraft, gerenciamento de contas e cache cifrado.
+- `electron/main/services/minecraft/java/`: manifesto, downloads, instalação, runtime, argumentos e processo do Minecraft Java.
 - `electron/main/ipc/` e `electron/preload/`: IPC validado e APIs restritas para a interface.
 - `src/`: interface React e estado sanitizado das contas.
 - `tests/`: testes automatizados com serviços simulados.

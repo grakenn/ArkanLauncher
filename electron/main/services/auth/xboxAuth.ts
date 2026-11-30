@@ -6,13 +6,14 @@ const MINECRAFT_RELYING_PARTY = 'rp://api.minecraftservices.com/'
 
 interface XboxTokenResponse {
   Token?: unknown
-  DisplayClaims?: { xui?: Array<{ uhs?: unknown }> }
+  DisplayClaims?: { xui?: Array<{ uhs?: unknown; xid?: unknown }> }
   XErr?: number
 }
 
 export interface XboxIdentity {
   userHash: string
   xstsToken: string
+  xuid: string
 }
 
 export class XboxAuthService {
@@ -40,9 +41,14 @@ export class XboxAuthService {
     }, 'xsts')
 
     const xstsToken = typeof xsts.Token === 'string' ? xsts.Token : ''
-    const userHash = xsts.DisplayClaims?.xui?.[0]?.uhs
+    const claims = xsts.DisplayClaims?.xui?.[0]
+    const userHash = claims?.uhs
     if (!xstsToken || typeof userHash !== 'string' || !userHash) throw authFailure('XSTS_REJECTED')
-    return { userHash, xstsToken }
+    const xuid = claims?.xid
+    if (typeof xuid !== 'string' || !/^\d{1,20}$/.test(xuid)) {
+      throw authFailure('XSTS_XUID_UNAVAILABLE')
+    }
+    return { userHash, xstsToken, xuid }
   }
 
   private async post<T>(url: string, body: unknown, stage: 'xbox' | 'xsts'): Promise<T> {

@@ -26,6 +26,12 @@ export type MinecraftVerification =
   | { kind: 'profile-unavailable' }
   | { kind: 'ready'; profile: MinecraftProfile }
 
+export interface MinecraftJavaSession {
+  verification: MinecraftVerification
+  accessToken: string
+  xuid: string
+}
+
 export class MinecraftAuthService {
   constructor(
     private readonly xboxAuth: XboxAuthService,
@@ -33,6 +39,10 @@ export class MinecraftAuthService {
   ) {}
 
   async verifyMicrosoftAccount(microsoftAccessToken: string): Promise<MinecraftVerification> {
+    return (await this.authenticateForJava(microsoftAccessToken)).verification
+  }
+
+  async authenticateForJava(microsoftAccessToken: string): Promise<MinecraftJavaSession> {
     const xbox = await this.xboxAuth.authenticate(microsoftAccessToken)
     const login = await this.post<MinecraftLoginResponse>(MINECRAFT_AUTH_URL, {
       identityToken: `XBL3.0 x=${xbox.userHash};${xbox.xstsToken}`,
@@ -41,14 +51,20 @@ export class MinecraftAuthService {
     if (!minecraftAccessToken) throw authFailure('MICROSOFT_AUTH_FAILED')
 
     const entitlements = await this.get<EntitlementResponse>(ENTITLEMENTS_URL, minecraftAccessToken)
-    if (!hasJavaEntitlement(entitlements)) return { kind: 'java-unowned' }
+    if (!hasJavaEntitlement(entitlements)) {
+      return { verification: { kind: 'java-unowned' }, accessToken: minecraftAccessToken, xuid: xbox.xuid }
+    }
 
     try {
       const profile = await this.get<unknown>(PROFILE_URL, minecraftAccessToken)
-      return { kind: 'ready', profile: parseMinecraftProfile(profile) }
+      return {
+        verification: { kind: 'ready', profile: parseMinecraftProfile(profile) },
+        accessToken: minecraftAccessToken,
+        xuid: xbox.xuid,
+      }
     } catch (error) {
       if (error instanceof AuthFailure && error.code === 'JAVA_PROFILE_UNAVAILABLE') {
-        return { kind: 'profile-unavailable' }
+        return { verification: { kind: 'profile-unavailable' }, accessToken: minecraftAccessToken, xuid: xbox.xuid }
       }
       throw error
     }

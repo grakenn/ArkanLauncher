@@ -49,6 +49,7 @@ export type AuthFailureCode =
   | 'XBOX_AGE_VERIFICATION_REQUIRED'
   | 'XBOX_CHILD_ACCOUNT'
   | 'XSTS_REJECTED'
+  | 'XSTS_XUID_UNAVAILABLE'
   | 'MINECRAFT_API_FORBIDDEN'
   | 'JAVA_OWNERSHIP_REQUIRED'
   | 'JAVA_PROFILE_UNAVAILABLE'
@@ -81,6 +82,7 @@ export const AUTH_MESSAGES: Record<AuthFailureCode, string> = {
   XBOX_AGE_VERIFICATION_REQUIRED: 'O Xbox exige uma verificação de idade para liberar o acesso a esta conta.',
   XBOX_CHILD_ACCOUNT: 'Esta conta infantil precisa de autorização de um responsável nas configurações da família Microsoft.',
   XSTS_REJECTED: 'O Xbox não autorizou esta conta. Verifique as restrições de idade, região ou estado da conta Xbox.',
+  XSTS_XUID_UNAVAILABLE: 'O Xbox XSTS não forneceu um XUID válido. A autenticação do Xbox não foi concluída; tente entrar novamente e, se persistir, verifique a resposta do serviço Xbox.',
   MINECRAFT_API_FORBIDDEN: 'O aplicativo Microsoft não tem autorização para acessar os serviços do Minecraft. Verifique o registro e a aprovação do Client ID.',
   JAVA_OWNERSHIP_REQUIRED: 'Esta conta Microsoft não possui uma licença válida do Minecraft Java Edition.',
   JAVA_PROFILE_UNAVAILABLE: 'A conta autenticou, mas não possui um perfil do Minecraft Java disponível.',

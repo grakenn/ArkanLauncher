@@ -3,7 +3,10 @@ import type { LauncherSettings } from '../main/services/settings/model'
 import type { MinecraftVersion } from '../main/services/minecraft/java/versions'
 import type { BedrockAvailability } from '../main/services/minecraft/bedrock/detect'
 import type { AccountSnapshot, AuthSessionState, DeviceCodePrompt } from '../main/services/auth/types'
-import type { AuthIpcResult } from '../../src/types/launcher'
+import type {
+  AuthIpcResult, DiscordPresenceStatus, DiscordRendererActivity, JavaRuntimeInfo, MinecraftGameEvent,
+  MinecraftInstallProgress,
+} from '../../src/types/launcher'
 
 async function invokeAuth<T>(channel: string, ...args: unknown[]): Promise<T> {
   const result = await ipcRenderer.invoke(channel, ...args) as AuthIpcResult<T>
@@ -17,13 +20,48 @@ const launcherApi = {
   settings: {
     read: (): Promise<LauncherSettings> => ipcRenderer.invoke('settings:read'),
     write: (settings: LauncherSettings): Promise<LauncherSettings> => ipcRenderer.invoke('settings:write', settings),
+    chooseWallpaper: (): Promise<string | null> => ipcRenderer.invoke('settings:choose-wallpaper'),
+  },
+  window: {
+    minimize: (): void => { void ipcRenderer.invoke('window:minimize') },
+    toggleMaximize: (): void => { void ipcRenderer.invoke('window:toggle-maximize') },
+    close: (): void => { void ipcRenderer.invoke('window:close') },
+    isMaximized: (): Promise<boolean> => ipcRenderer.invoke('window:is-maximized'),
+    onMaximizedChange: (callback: (isMaximized: boolean) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, isMaximized: boolean) => callback(isMaximized)
+      ipcRenderer.on('window:maximize-state', listener)
+      return () => ipcRenderer.removeListener('window:maximize-state', listener)
+    },
   },
   minecraft: {
     versions: (): Promise<MinecraftVersion[]> => ipcRenderer.invoke('minecraft:versions'),
-    launch: (): Promise<void> => ipcRenderer.invoke('minecraft:launch'),
+    installed: (): Promise<string[]> => ipcRenderer.invoke('minecraft:installed'),
+    install: (versionId: string): Promise<void> => ipcRenderer.invoke('minecraft:install', versionId),
+    cancelInstall: (): Promise<boolean> => ipcRenderer.invoke('minecraft:cancel-install'),
+    detectJava: (versionId: string): Promise<JavaRuntimeInfo> => ipcRenderer.invoke('minecraft:detect-java', versionId),
+    launch: (versionId?: string): Promise<void> => ipcRenderer.invoke('minecraft:launch', versionId),
+    onInstallProgress: (callback: (progress: MinecraftInstallProgress) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, progress: MinecraftInstallProgress) => callback(progress)
+      ipcRenderer.on('minecraft:install-progress', listener)
+      return () => ipcRenderer.removeListener('minecraft:install-progress', listener)
+    },
+    onGameEvent: (callback: (event: MinecraftGameEvent) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, gameEvent: MinecraftGameEvent) => callback(gameEvent)
+      ipcRenderer.on('minecraft:game-event', listener)
+      return () => ipcRenderer.removeListener('minecraft:game-event', listener)
+    },
   },
   bedrock: {
-    detect: (): Promise<BedrockAvailability> => ipcRenderer.invoke('bedrock:detect'),
+    detect: (refresh = false): Promise<BedrockAvailability> => ipcRenderer.invoke('bedrock:detect', refresh),
+  },
+  discord: {
+    setActivity: (activity: DiscordRendererActivity): void => { void ipcRenderer.invoke('discord:set-activity', activity) },
+    getStatus: (): Promise<DiscordPresenceStatus> => ipcRenderer.invoke('discord:get-status'),
+    onStatusChanged: (callback: (status: DiscordPresenceStatus) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, status: DiscordPresenceStatus) => callback(status)
+      ipcRenderer.on('discord:status-changed', listener)
+      return () => ipcRenderer.removeListener('discord:status-changed', listener)
+    },
   },
   accounts: {
     restoreSession: (): Promise<AuthSessionState> => invokeAuth('accounts:restore-session'),

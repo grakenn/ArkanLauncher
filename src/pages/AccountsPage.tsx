@@ -67,7 +67,7 @@ export function AccountsPage({ snapshot, deviceCode, initialError, onClearDevice
   }
 
   return <div className="page inner-page accounts-page">
-    <div className="page-intro"><div className="eyebrow">ARKAN ACCOUNTS / MICROSOFT</div><h1>Contas</h1><p>Conecte uma conta Microsoft e verifique seu perfil oficial do Minecraft Java.</p></div>
+    <div className="page-intro"><h1>Contas</h1><p>Conecte uma conta Microsoft e verifique seu perfil oficial do Minecraft Java.</p></div>
 
     {(error || initialError) && <div className="inline-error" role="alert">{error || initialError}</div>}
 
@@ -95,8 +95,6 @@ export function AccountsPage({ snapshot, deviceCode, initialError, onClearDevice
     </section>
 
     {!snapshot.accounts.length && !deviceCode && <section className="panel account-onboarding">
-      <div className="account-brand-mark"><span>A</span></div>
-      <span className="eyebrow">ARKAN ACCOUNTS</span>
       <h2>Seu perfil Minecraft, verificado.</h2>
       <p>Entre usando o fluxo oficial de código de dispositivo da Microsoft. Sua senha será inserida somente no navegador oficial da Microsoft.</p>
       <div className="account-security-list">

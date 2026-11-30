@@ -10,6 +10,19 @@ const SESSION_VALIDATION_TTL_MS = 5 * 60 * 1000
 
 export interface MinecraftAccountVerifier {
   verifyMicrosoftAccount(accessToken: string): Promise<MinecraftVerification>
+  authenticateForJava?(accessToken: string): Promise<{
+    verification: MinecraftVerification
+    accessToken: string
+    xuid: string
+  }>
+}
+
+export interface ActiveMinecraftJavaSession {
+  username: string
+  uuid: string
+  accessToken: string
+  xuid: string
+  clientId: string
 }
 
 export class AccountManager {
@@ -198,6 +211,31 @@ export class AccountManager {
     const active = refreshed.accounts.find(account => account.id === refreshed.activeAccountId && account.status === 'ready')
     if (!active) throw authFailure('NO_ACTIVE_ACCOUNT')
     return active
+  }
+
+  async requireActiveJavaSession(): Promise<ActiveMinecraftJavaSession> {
+    const account = await this.requireActiveJavaAccount()
+    if (!this.minecraft.authenticateForJava) throw authFailure('UNKNOWN')
+
+    const snapshot = await this.store.read()
+    const accessToken = await this.acquireAccessToken(snapshot, account)
+    const session = await this.minecraft.authenticateForJava(accessToken)
+    if (session.verification.kind === 'java-unowned') throw authFailure('JAVA_OWNERSHIP_REQUIRED')
+    if (session.verification.kind !== 'ready' || session.verification.profile.uuid !== account.uuid
+      || account.javaOwned !== true || account.status !== 'ready') {
+      throw authFailure('JAVA_PROFILE_UNAVAILABLE')
+    }
+    if (typeof session.xuid !== 'string' || !/^\d{1,20}$/.test(session.xuid)) {
+      throw authFailure('XSTS_XUID_UNAVAILABLE')
+    }
+
+    return {
+      username: session.verification.profile.username,
+      uuid: session.verification.profile.uuid,
+      accessToken: session.accessToken,
+      xuid: session.xuid,
+      clientId: this.microsoft.getClientId?.() ?? '',
+    }
   }
 
   async logoutActiveAccount(): Promise<AccountSnapshot> {

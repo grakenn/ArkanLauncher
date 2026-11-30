@@ -1,6 +1,6 @@
 {
   "name": "arkan-launcher",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A secure, cross-platform foundation for the Arkan Launcher desktop application.",
   "author": "ArkanLauncher",
@@ -21,12 +21,15 @@
     "@azure/msal-node": "^7.2.2",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "tar": "^7.5.23",
+    "yauzl": "^3.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.4",
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.0.3",
+    "@types/yauzl": "^3.4.0",
     "@vitejs/plugin-react": "^4.3.4",
     "electron": "^45.3.2",
     "electron-builder": "^26.0.12",
@@ -53,8 +56,19 @@
       "out/**/*",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "assets/icons/arkan/arkan64.ico",
+        "to": "icons/arkan64.ico"
+      },
+      {
+        "from": "assets/icons/arkan/arkan512.png",
+        "to": "icons/arkan512.png"
+      }
+    ],
     "asar": true,
     "win": {
+      "icon": "assets/icons/arkan/arkan64.ico",
       "target": [
         "nsis",
         "portable"
@@ -65,6 +79,7 @@
       "allowToChangeInstallationDirectory": true
     },
     "mac": {
+      "icon": "assets/icons/arkan/arkan.icns",
       "target": [
         "dmg",
         "zip"
@@ -72,6 +87,7 @@
       "category": "public.app-category.games"
     },
     "linux": {
+      "icon": "assets/icons/arkan/arkan512.png",
       "target": [
         "AppImage",
         "deb"
